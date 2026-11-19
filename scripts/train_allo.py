@@ -30,5 +30,5 @@ def plot_eigvecs(res: dict, path: str) -> None:
 
 if __name__ == "__main__":
     res = run(tyro.cli(Config))
-    plot_eigvecs(res, "eigvecs.png")
-    print("[saved] eigvecs.png")
+    plot_eigvecs(res, res["run_dir"] / "eigvecs.png")
+    print(f"[saved] {res['run_dir'] / 'eigvecs.png'}")

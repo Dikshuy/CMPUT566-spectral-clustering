@@ -1,4 +1,6 @@
 import time
+from functools import partial
+from pathlib import Path
 from typing import NamedTuple
 
 import jax
@@ -6,6 +8,7 @@ import jax.numpy as jnp
 import numpy as np
 from flax import nnx
 
+from spectral import checkpoint
 from spectral.allo import Batch, Learner
 from spectral.cluster import kmeans, scores
 from spectral.config import Config
@@ -43,6 +46,30 @@ def make_chunk_fn(graphdef, batch_size: int, length: int):
     return jax.jit(jax.vmap(seed_chunk, in_axes=(0, None, 0, None)), donate_argnums=0)
 
 
+def build_learner(cfg: Config, x_dim: int, mean, std, key) -> Learner:
+    return Learner(cfg.allo, x_dim, mean, std, cfg.run.steps, nnx.Rngs(key))
+
+
+def abstract_learner(cfg: Config, x_dim: int):
+    """(graphdef, state) of a learner, without allocating its arrays"""
+    zeros = jnp.zeros(x_dim)
+    return nnx.split(nnx.eval_shape(lambda: build_learner(cfg, x_dim, zeros, zeros, jax.random.key(0))))
+
+
+@partial(jax.jit, static_argnums=0)
+def _embed(graphdef, state, x):
+    def one_seed(s):
+        model = nnx.merge(graphdef, s)
+        return model.allo(x), model.allo.eigenvalues()
+    return jax.vmap(one_seed)(state)
+
+
+def embed(graphdef, state, x) -> tuple[np.ndarray, np.ndarray]:
+    """(U, mu_hat) of the points x, per seed: (seeds, n, d) and (seeds, d)"""
+    U, mu_hat = _embed(graphdef, state, jnp.asarray(x))
+    return np.asarray(U), np.asarray(mu_hat)
+
+
 def run(cfg: Config) -> dict:
     x, y = make_moons(cfg.data)
     graph = knn_graph(x, cfg.graph)
@@ -53,19 +80,17 @@ def run(cfg: Config) -> dict:
     src, dst, w = graph.edges()
     data = GraphData(jnp.asarray(x), jnp.asarray(src), jnp.asarray(dst), jnp.asarray(w / w.sum(), jnp.float32))
 
-    build = lambda key: Learner(cfg.allo, x.shape[1], x.mean(0), x.std(0), cfg.run.steps, nnx.Rngs(key))
-    graphdef, _ = nnx.split(nnx.eval_shape(lambda: build(jax.random.key(0))))
+    graphdef, _ = abstract_learner(cfg, x.shape[1])
     keys = jnp.stack([jax.random.key(s) for s in cfg.run.seeds])
-    state = jax.jit(jax.vmap(lambda k: nnx.split(build(k))[1]))(keys)
+    state = jax.jit(jax.vmap(lambda k: nnx.split(build_learner(cfg, x.shape[1], x.mean(0), x.std(0), k))[1]))(keys)
     chunk = make_chunk_fn(graphdef, cfg.run.batch_size, cfg.run.log_every)
-    embed = jax.jit(jax.vmap(lambda s: (lambda m: (m.allo(data.x), m.allo.eigenvalues()))(nnx.merge(graphdef, s))))
 
     L = graph.laplacian()
     history, t = [], time.perf_counter()
     print(f"{'step':>7} {'graph':>8} {'orth':>7} {'barrier':>7} {'cos':>6} {'cos_mat':>7} {'subspace':>8} {'eig_err':>8} {'ray_err':>8} {'time':>6}")
     for start in range(0, cfg.run.steps, cfg.run.log_every):
         state, metrics = chunk(state, data, keys, jnp.int32(start))
-        U, mu_hat = map(np.asarray, embed(state))
+        U, mu_hat = embed(graphdef, state, x)
         lam_hat = mu_hat * graph.vol / graph.n      # ALLO's duals learn mu = lambda * n / vol
         evals = [compare(U[s], V, lam_hat[s], lam, L) for s in range(len(cfg.run.seeds))]
         row = {"step": start + cfg.run.log_every, **{k: float(v.mean()) for k, v in metrics.items()},
@@ -74,6 +99,9 @@ def run(cfg: Config) -> dict:
         print(f"{row['step']:>7} {row['graph_loss']:>8.4f} {row['orth_err']:>7.4f} {row['barrier']:>7.3f} "
               f"{row['cosine'].mean():>6.3f} {row['cosine_matched'].mean():>7.3f} {row['subspace']:>8.4f} "
               f"{row['eig_abs_err'].mean():>8.2e} {row['rayleigh_abs_err'].mean():>8.2e} {time.perf_counter() - t:>5.0f}s")
+
+    run_dir = Path(cfg.run.out_dir) / (cfg.run.name or time.strftime("%Y%m%d-%H%M%S"))
+    print(f"[saved] {checkpoint.save(run_dir, cfg, x.shape[1], state, history)}")
 
     print(f"[final] cosine         (mean over seeds) = {np.array2string(history[-1]['cosine'], precision=3)}")
     print(f"[final] cosine_matched (mean over seeds) = {np.array2string(history[-1]['cosine_matched'], precision=3)}")
@@ -91,4 +119,4 @@ def run(cfg: Config) -> dict:
     for name, z in embeddings.items():
         sc = scores(y, kmeans(z, k))
         print(f"[cluster] {name:<26} acc={sc['acc']:.3f}  nmi={sc['nmi']:.3f}  ari={sc['ari']:.3f}")
-    return {"x": x, "y": y, "U": U, "lam_hat": lam_hat, "V": V, "lam": lam, "history": history}
+    return {"run_dir": run_dir, "x": x, "y": y, "U": U, "lam_hat": lam_hat, "V": V, "lam": lam, "history": history}

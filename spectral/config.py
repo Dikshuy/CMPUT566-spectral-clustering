@@ -44,6 +44,8 @@ class RunConfig:
     steps: int = 10_000
     batch_size: int = 1024
     log_every: int = 1000
+    out_dir: str = "runs"
+    name: str = ""
 
 
 @dataclass(frozen=True)
