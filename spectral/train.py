@@ -7,6 +7,7 @@ import numpy as np
 from flax import nnx
 
 from spectral.allo import Batch, Learner
+from spectral.cluster import kmeans, scores
 from spectral.config import Config
 from spectral.data import make_moons
 from spectral.exact import compare, exact_eigs
@@ -81,4 +82,13 @@ def run(cfg: Config) -> dict:
     print(f"[final] lambda     (exact)  = {np.array2string(lam, precision=4)}")
     print(f"[final] lambda_hat (duals)  = {np.array2string(lam_hat[0], precision=4)}  (seed 0)")
     print(f"[final] rayleigh   (U)      = {np.array2string(evals[0]['rayleigh'], precision=4)}  (seed 0)")
+
+    # k-means on the first k eigenvectors, against k-means on the raw data
+    k = len(np.unique(y))
+    embeddings = {"kmeans (raw x)": x, "spectral (exact)": V[:, :k],
+                  **{f"spectral (ALLO, seed {s})": U[i, :, :k] for i, s in enumerate(cfg.run.seeds)}}
+    print(f"[cluster] k={k}")
+    for name, z in embeddings.items():
+        sc = scores(y, kmeans(z, k))
+        print(f"[cluster] {name:<26} acc={sc['acc']:.3f}  nmi={sc['nmi']:.3f}  ari={sc['ari']:.3f}")
     return {"x": x, "y": y, "U": U, "lam_hat": lam_hat, "V": V, "lam": lam, "history": history}
