@@ -12,7 +12,7 @@ from spectral import checkpoint
 from spectral.allo import Batch, Learner
 from spectral.cluster import kmeans, scores
 from spectral.config import Config
-from spectral.data import make_moons
+from spectral.data import make_dataset
 from spectral.exact import compare, exact_eigs
 from spectral.graph import knn_graph
 
@@ -71,7 +71,7 @@ def embed(graphdef, state, x) -> tuple[np.ndarray, np.ndarray]:
 
 
 def run(cfg: Config) -> dict:
-    x, y = make_moons(cfg.data)
+    x, y = make_dataset(cfg.data)
     graph = knn_graph(x, cfg.graph)
     lam, V = exact_eigs(graph, cfg.allo.d)
     print(f"[graph] n={graph.n} edges={graph.W.nnz} components={graph.n_components()}")
@@ -116,7 +116,10 @@ def run(cfg: Config) -> dict:
     embeddings = {"kmeans (raw x)": x, "spectral (exact)": V[:, :k],
                   **{f"spectral (ALLO, seed {s})": U[i, :, :k] for i, s in enumerate(cfg.run.seeds)}}
     print(f"[cluster] k={k}")
+    clusters = {}
     for name, z in embeddings.items():
-        sc = scores(y, kmeans(z, k))
+        clusters[name] = kmeans(z, k)
+        sc = scores(y, clusters[name])
         print(f"[cluster] {name:<26} acc={sc['acc']:.3f}  nmi={sc['nmi']:.3f}  ari={sc['ari']:.3f}")
-    return {"run_dir": run_dir, "x": x, "y": y, "U": U, "lam_hat": lam_hat, "V": V, "lam": lam, "history": history}
+    return {"run_dir": run_dir, "x": x, "y": y, "U": U, "lam_hat": lam_hat, "V": V, "lam": lam, "history": history,
+            "clusters": clusters}

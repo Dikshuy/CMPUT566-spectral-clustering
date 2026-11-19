@@ -1,11 +1,15 @@
 from dataclasses import dataclass, field
+from typing import Literal
 
 
 @dataclass(frozen=True)
 class DataConfig:
-    """two moons"""
+    """moons (2 clusters) or spirals (arms clusters)"""
+    name: Literal["moons", "spirals"] = "moons"
     n: int = 2000
-    noise: float = 0.1
+    noise: float | None = None      # None: 0.1 for moons, 0.06 for spirals
+    arms: int = 3                   # spirals only
+    turns: float = 0.75             # spirals only
     seed: int = 0
 
 

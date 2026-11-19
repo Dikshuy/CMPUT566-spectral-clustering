@@ -28,7 +28,23 @@ def plot_eigvecs(res: dict, path: str) -> None:
     plt.close(fig)
 
 
+def plot_clusters(res: dict, path: str) -> None:
+    """true labels, then each method's k-means clusters, coloured over the data"""
+    from spectral.cluster import scores
+    x, y = res["x"], res["y"]
+    panels = {"true labels": y, **res["clusters"]}
+    fig, axes = plt.subplots(1, len(panels), figsize=(2.8 * len(panels), 3.0), squeeze=False)
+    for ax, (name, labels) in zip(axes[0], panels.items()):
+        ax.scatter(x[:, 0], x[:, 1], c=labels, s=2, cmap="tab10", vmin=0, vmax=9)
+        ax.set_xticks([]), ax.set_yticks([])
+        ax.set_title(name if name == "true labels" else f"{name}\nacc={scores(y, labels)['acc']:.3f}", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(path, dpi=130)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     res = run(tyro.cli(Config))
-    plot_eigvecs(res, res["run_dir"] / "eigvecs.png")
-    print(f"[saved] {res['run_dir'] / 'eigvecs.png'}")
+    for name, plot in [("eigvecs.png", plot_eigvecs), ("clusters.png", plot_clusters)]:
+        plot(res, res["run_dir"] / name)
+        print(f"[saved] {res['run_dir'] / name}")
