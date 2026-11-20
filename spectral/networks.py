@@ -15,15 +15,15 @@ def linear(d_in: int, d_out: int, rngs: nnx.Rngs, gain: float = 1.0) -> nnx.Line
 
 
 class MLP(nnx.Module):
-    """standardise -> (Linear + relu)^{hid_layers} -> Linear"""
+    """standardise -> Linear + tanh -> (Linear + relu)^{hid_layers - 1} -> Linear"""
     def __init__(self, d_in: int, d_out: int, cfg: NetConfig, rngs: nnx.Rngs, mean, std):
         self.mean, self.std = nnx.Variable(jnp.asarray(mean)), nnx.Variable(jnp.asarray(std))
-        dims = [d_in] + [cfg.hid_dim] * cfg.hid_layers
-        self.hidden = nnx.List([linear(a, b, rngs, math.sqrt(2.0)) for a, b in zip(dims[:-1], dims[1:])])
+        self.inp = linear(d_in, cfg.hid_dim, rngs)
+        self.hidden = nnx.List([linear(cfg.hid_dim, cfg.hid_dim, rngs, math.sqrt(2.0)) for _ in range(cfg.hid_layers - 1)])
         self.out = linear(cfg.hid_dim, d_out, rngs)
 
     def __call__(self, x: jax.Array) -> jax.Array:
-        h = (x - self.mean[...]) / self.std[...]
+        h = jnp.tanh(self.inp((x - self.mean[...]) / self.std[...]))
         for layer in self.hidden:
             h = nnx.relu(layer(h))
         return self.out(h)

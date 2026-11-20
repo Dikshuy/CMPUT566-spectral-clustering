@@ -21,9 +21,9 @@ class GraphConfig:
 
 @dataclass(frozen=True)
 class NetConfig:
-    """MLP: (Linear + relu)^{hid_layers} -> Linear"""
+    """MLP: Linear + tanh -> (Linear + relu)^{hid_layers - 1} -> Linear"""
     hid_dim: int = 256
-    hid_layers: int = 2
+    hid_layers: int = 3
 
 
 @dataclass(frozen=True)
