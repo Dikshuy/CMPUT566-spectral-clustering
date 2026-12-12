@@ -45,6 +45,8 @@ def plot_clusters(res: dict, path: str) -> None:
 
 if __name__ == "__main__":
     res = run(tyro.cli(Config))
+    if res["x"].shape[1] != 2:
+        raise SystemExit
     for name, plot in [("eigvecs.png", plot_eigvecs), ("clusters.png", plot_clusters)]:
         plot(res, res["run_dir"] / name)
         print(f"[saved] {res['run_dir'] / name}")
