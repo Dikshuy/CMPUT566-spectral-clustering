@@ -4,7 +4,7 @@ from typing import Literal
 
 @dataclass(frozen=True)
 class DataConfig:
-    """synthetic: moons, circles (2 clusters), spirals (arms clusters); real: coil20 (20), fmnist (10)"""
+    """synthetic: moons, circles (2 clusters), spirals (arms clusters); real: coil20 (20), fmnist (10), mnist (10)"""
     name: Literal["moons", "circles", "spirals", "coil20", "fmnist", "mnist"] = "moons"
     n: int | None = None            # None: 2000 synthetic points, or the whole real dataset
     noise: float | None = None      # None: 0.1 for moons, 0.05 for circles, 0.06 for spirals

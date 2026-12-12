@@ -23,5 +23,5 @@ train spirals    --data.name spirals --allo.graph-coef 300 --run.steps 15000
 train moons      --data.name moons   --allo.graph-coef 200 --run.steps 15000
 train circles    --data.name circles --allo.graph-coef 400 --run.steps 15000
 train coil20     --data.name coil20  --allo.graph-coef 25  --run.steps 20000 --allo.d 20
-train fmnist     --data.name fmnist  --allo.graph-coef 50  --run.steps 20000 --allo.d 14
-train mnist      --data.name mnist   --allo.graph-coef 45  --run.steps 50000 --allo.d 10
+train fmnist     --data.name fmnist  --allo.graph-coef 50  --run.steps 20000 --allo.d 15
+train mnist      --data.name mnist   --allo.graph-coef 50  --run.steps 20000 --allo.d 15
