@@ -4,9 +4,9 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import adjusted_rand_score, confusion_matrix, normalized_mutual_info_score
 
 
-def kmeans(z: np.ndarray, k: int, seed: int = 0) -> np.ndarray:
-    """cluster labels of the rows of z"""
-    return KMeans(k, n_init=10, random_state=seed).fit_predict(z)
+def kmeans(z: np.ndarray, k: int, seed: int = 0) -> KMeans:
+    """k-means fitted to the rows of z (labels_; predict for new rows)"""
+    return KMeans(k, n_init=10, random_state=seed).fit(z)
 
 
 def hungarian_accuracy(y: np.ndarray, pred: np.ndarray) -> float:
