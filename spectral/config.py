@@ -46,7 +46,7 @@ class ALLOConfig:
 
 @dataclass(frozen=True)
 class RunConfig:
-    seeds: tuple[int, ...] = (0, 1, 2)
+    seeds: tuple[int, ...] = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
     steps: int = 10_000
     batch_size: int = 1024
     log_every: int = 1000
