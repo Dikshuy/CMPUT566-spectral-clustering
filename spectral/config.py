@@ -4,12 +4,13 @@ from typing import Literal
 
 @dataclass(frozen=True)
 class DataConfig:
-    """moons (2 clusters) or spirals (arms clusters)"""
-    name: Literal["moons", "spirals"] = "moons"
-    n: int = 2000
-    noise: float | None = None      # None: 0.1 for moons, 0.06 for spirals
+    """synthetic: moons, circles (2 clusters), spirals (arms clusters); real: coil20 (20), fmnist (10)"""
+    name: Literal["moons", "circles", "spirals", "coil20", "fmnist", "mnist"] = "moons"
+    n: int | None = None            # None: 2000 synthetic points, or the whole real dataset
+    noise: float | None = None      # None: 0.1 for moons, 0.05 for circles, 0.06 for spirals
     arms: int = 3                   # spirals only
     turns: float = 0.75             # spirals only
+    test_frac: float = 0.2          # held out of the graph and training, for out-of-sample evaluation
     seed: int = 0
 
 
@@ -28,9 +29,10 @@ class NetConfig:
 
 @dataclass(frozen=True)
 class ALLOConfig:
-    """ALLO: Laplacian eigenvectors with learned duals and barrier"""
+    """ALLO: eigenvectors of L_rw with learned duals and barrier"""
     d: int = 8
     net: NetConfig = NetConfig()
+    graph_coef: float = 1.0
     lr: float = 1e-3
     lr_final: float = 1e-5
     barrier_init: float = 0.5
