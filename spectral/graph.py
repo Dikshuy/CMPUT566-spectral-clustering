@@ -1,4 +1,3 @@
-import warnings
 from dataclasses import dataclass
 
 import numpy as np
@@ -61,11 +60,7 @@ def knn_graph(x: np.ndarray, cfg: GraphConfig) -> Graph:
     W = A.maximum(A.T)
     W.setdiag(0)
     W.eliminate_zeros()
-    graph = Graph(W.tocsr(), np.maximum(dist[:, -1], 1e-12))
-
-    if (c := graph.n_components()) > 1:
-        warnings.warn(f"kNN graph has {c} connected components: the eigenvalue 0 has multiplicity {c}")
-    return graph
+    return Graph(W.tocsr(), np.maximum(dist[:, -1], 1e-12))
 
 
 def extension_weights(graph: Graph, x: np.ndarray, x_new: np.ndarray, k: int) -> sp.csr_matrix:
