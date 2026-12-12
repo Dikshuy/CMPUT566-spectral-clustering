@@ -49,7 +49,7 @@ class Learner(nnx.Module):
 
         def loss_fn(allo):
             # graph loss
-            graph = 0.5 * ((allo(batch.src) - allo(batch.dst)) ** 2).sum(-1).mean()
+            graph = 0.5 * cfg.graph_coef * ((allo(batch.src) - allo(batch.dst)) ** 2).sum(-1).mean()
             err1, err2 = _violation(allo(batch.c1)), _violation(allo(batch.c2))
             err, sq_err = 0.5 * (err1 + err2), err1 * err2
 
